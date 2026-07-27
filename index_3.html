@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Language Trainer</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LangTrainer">
+<meta name="theme-color" content="#0B0F17">
+<link rel="manifest" href="manifest.json">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0B0F17;font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif;min-height:100vh}
+input,textarea,button{font-family:inherit}
+textarea{resize:vertical}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:#0B0F17}::-webkit-scrollbar-thumb{background:#252D3D;border-radius:3px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const{useState,useEffect,useRef}=React;
+
+// ALL vocab — every entry has DE + EN + ES
+const VOCAB=[
+  // ── Owen's English vocab — ES added ──────────────────────────────────────
+  {id:"en1", de:"entweder so oder gar nicht",                en:"it's my way or the highway",             es:"a mi manera o nada",                      cat:"idiom"},
+  {id:"en2", de:"kleine Anpassungen vornehmen",              en:"to make some tweaks",                    es:"hacer algunos ajustes",                   cat:"business"},
+  {id:"en3", de:"auf Touren bringen / ankurbeln",            en:"to rev up",                              es:"acelerar / poner a toda marcha",           cat:"idiom"},
+  {id:"en4", de:"runterrattern / aufzählen",                 en:"to reel off",                            es:"enumerar rápidamente / soltar de carrerilla",cat:"idiom"},
+  {id:"en5", de:"bereinigen / säubern",                      en:"to purge",                               es:"purgar / limpiar",                         cat:"general"},
+  {id:"en6", de:"ein System etablieren und festigen",        en:"to bed down a system",                   es:"consolidar / asentar un sistema",          cat:"business"},
+  {id:"en7", de:"mein Vorgänger",                            en:"my predecessor",                         es:"mi predecesor / mi antecesor",             cat:"business"},
+  {id:"en8", de:"kein Theater machen",                       en:"not to make a fuss",                     es:"no armar un escándalo / no hacer drama",  cat:"idiom"},
+  {id:"en9", de:"seinen eigenen Weg gehen",                  en:"to cut your own furrow",                 es:"abrir tu propio camino / ir a tu aire",   cat:"idiom"},
+  {id:"en10",de:"seine Karten bedeckt halten",               en:"to keep your cards close to your chest", es:"guardar las cartas / no enseñar el juego", cat:"idiom"},
+  {id:"en11",de:"Nicht-in-meinem-Hinterhof-Denken",          en:"NIMBY (not in my backyard)",             es:"NIMBY / no en mi patio trasero",          cat:"business"},
+  {id:"en12",de:"wenn es funktioniert, nicht anfassen",      en:"if it ain't broke don't fix it",        es:"si funciona, no lo toques",               cat:"idiom"},
+  {id:"en13",de:"zwischen zwei Stühlen sitzen",              en:"caught between two stools",              es:"entre dos aguas / no saber a qué carta quedarse",cat:"idiom"},
+  {id:"en14",de:"Öl ins Feuer gießen",                       en:"pouring petrol into fire",               es:"echar leña al fuego",                     cat:"idiom"},
+  {id:"en15",de:"Schwankungen",                              en:"fluctuations",                           es:"fluctuaciones",                            cat:"business"},
+  {id:"en16",de:"maßgeschneidert / individuell",             en:"bespoke",                                es:"a medida / personalizado",                cat:"business"},
+  {id:"en17",de:"Feuer im Herzen und kühler Kopf",           en:"fire in the heart and cool in the head", es:"fuego en el corazón y cabeza fría",        cat:"idiom"},
+  {id:"en18",de:"Gegengewicht",                              en:"counterbalance",                         es:"contrapeso / equilibrio",                  cat:"general"},
+  {id:"en19",de:"Überzeugung",                                en:"conviction",                             es:"convicción",                               cat:"business"},
+  {id:"en20",de:"es ist vom Radar verschwunden",             en:"it's dropped off the radar",            es:"ha desaparecido del radar",               cat:"idiom"},
+  {id:"en21",de:"unter Druck aufblühen",                     en:"to thrive under pressure",               es:"prosperar bajo presión",                  cat:"business"},
+  {id:"en22",de:"mehr Luft / Spielraum",                     en:"more breathing space",                   es:"más margen / más espacio para respirar",  cat:"idiom"},
+  {id:"en23",de:"die Last erleichtern",                      en:"to lighten the load",                    es:"aligerar la carga",                       cat:"idiom"},
+  {id:"en24",de:"verdichten / zusammenfassen",               en:"to condense",                             es:"condensar / resumir",                      cat:"business"},
+  {id:"en25",de:"es ist übertrieben",                        en:"it's overkill",                         es:"es demasiado / es una exageración",        cat:"idiom"},
+  {id:"en26",de:"von allen Seiten unter Druck",              en:"getting hit from all angles",            es:"atacado por todos los flancos",            cat:"idiom"},
+  {id:"en27",de:"vom Helden zum Versager",                   en:"hero to zero",                           es:"de héroe a cero",                         cat:"idiom"},
+  {id:"en28",de:"abschalten / innerlich Feierabend machen",  en:"to pull down the blinds",                es:"bajar la persiana / desconectar",          cat:"idiom"},
+  {id:"en29",de:"selbstbewusst / bestimmt auftreten",        en:"assertive",                              es:"asertivo / seguro de sí mismo",           cat:"business"},
+  {id:"en30",de:"Zinseszins",                                en:"compound interest",                      es:"interés compuesto",                        cat:"business"},
+  {id:"en31",de:"im Aufschwung / steigend",                  en:"on the incline",                         es:"en alza / en ascenso",                    cat:"business"},
+  {id:"en32",de:"in vollem Tempo / voller Kraft",            en:"full pelt",                              es:"a toda velocidad / a toda marcha",         cat:"idiom"},
+  {id:"en33",de:"wie Tag und Nacht / grundverschieden",      en:"to be chalk and cheese",                 es:"ser como el día y la noche / no tener nada que ver",cat:"idiom"},
+  {id:"en34",de:"die Steuerlast",                            en:"the tax burden",                         es:"la carga fiscal",                          cat:"business"},
+  {id:"en35",de:"Staatsanleihen",                            en:"government bonds",                       es:"bonos del Estado / deuda pública",         cat:"business"},
+  {id:"en36",de:"das Narrativ",                              en:"the narrative",                          es:"el relato / la narrativa",                 cat:"business"},
+  {id:"en37",de:"das absolute Minimum",                      en:"the bare minimum",                       es:"el mínimo indispensable",                  cat:"general"},
+  {id:"en38",de:"der Schmetterlingseffekt",                  en:"the butterfly effect",                   es:"el efecto mariposa",                      cat:"general"},
+  {id:"en39",de:"synchron / aufeinander abgestimmt",         en:"in sync",                                es:"sincronizados / en sintonía",              cat:"general"},
+  {id:"en40",de:"lästern / jemanden schlecht machen",        en:"to slag off / bad-mouth",                es:"hablar mal de alguien / poner a parir",   cat:"idiom"},
+  {id:"en41",de:"ein Machtrausch / Machtgefühl",             en:"a power trip",                           es:"un subidón de poder / autoritarismo",     cat:"business"},
+  {id:"en42",de:"in Kontakt stehen mit / koordinieren",      en:"to liaise with",                         es:"coordinarse con / estar en contacto con", cat:"business"},
+  {id:"en43",de:"sich einleben / Fuß fassen",                en:"to find my feet",                        es:"encontrar mi lugar / adaptarme",           cat:"idiom"},
+  {id:"en44",de:"grün hinter den Ohren / unerfahren",        en:"wet behind the ears",                    es:"novato / sin experiencia",                 cat:"idiom"},
+  {id:"en45",de:"ins kalte Wasser geworfen",                 en:"in at the deep end",                     es:"lanzado a lo profundo / sin red",          cat:"idiom"},
+  {id:"en46",de:"ein vergifteter Kelch / undankbare Aufgabe",en:"a poisoned chalice",                     es:"un cáliz envenenado / una tarea ingrata", cat:"idiom"},
+  {id:"en47",de:"ein zweischneidiges Schwert",               en:"a double-edged sword",                   es:"una espada de doble filo",                cat:"idiom"},
+  {id:"en48",de:"Energievampire / Kraft raubende Menschen",  en:"energy vampires",                        es:"vampiros de energía",                     cat:"general"},
+  {id:"en49",de:"sich ausgelaugt / erschöpft fühlen",        en:"to feel drained",                        es:"sentirse agotado / sin fuerzas",           cat:"general"},
+  {id:"en50",de:"nicht im Bilde / außen vor",                en:"out of the loop",                        es:"fuera del circuito / desinformado",        cat:"business"},
+  {id:"en51",de:"ein Wutanfall",                             en:"a fit of rage",                          es:"un arrebato de ira / un ataque de furia",  cat:"general"},
+  {id:"en52",de:"hohe Auszeichnungen / großes Lob",          en:"high accolades",                         es:"grandes elogios / reconocimientos",        cat:"business"},
+  {id:"en53",de:"jemanden in den Himmel loben",              en:"to sing the praises",                    es:"alabar / poner por las nubes",             cat:"idiom"},
+  {id:"en54",de:"sorgt für Aufsehen / macht von sich reden", en:"makes a lot of waves",                   es:"causa mucho revuelo / da que hablar",     cat:"idiom"},
+  {id:"en55",de:"in den Startlöchern / bereit im Hintergrund",en:"waiting in the wings",                  es:"esperando entre bastidores",               cat:"idiom"},
+  {id:"en56",de:"es eskalierte / spitzte sich zu",           en:"it all came to a head",                  es:"llegó al punto crítico / estalló",         cat:"idiom"},
+  {id:"en57",de:"Vetternwirtschaft",                         en:"nepotism",                               es:"nepotismo / enchufismo",                   cat:"business"},
+  {id:"en58",de:"Kopf einziehen und einfach weitermachen",   en:"keep my head down and get on with it",   es:"agachar la cabeza y seguir adelante",     cat:"idiom"},
+  {id:"en59",de:"Pünktlichkeit / Zeitmanagement",            en:"timekeeping",                            es:"puntualidad / gestión del tiempo",         cat:"business"},
+  {id:"en60",de:"Vergünstigungen / Benefits bekommen",       en:"to get perks",                           es:"obtener beneficios / ventajas",            cat:"business"},
+  {id:"en61",de:"einen Steinwurf entfernt",                  en:"a stone's throw away",                  es:"a un paso / muy cerca / a tiro de piedra", cat:"idiom"},
+  {id:"en62",de:"der Konkurrenz voraus bleiben",             en:"to stay ahead of the game",              es:"llevar la delantera / ir por delante",    cat:"business"},
+  {id:"en63",de:"den Bach runter gehen / scheitern",         en:"to go down the drain",                   es:"irse al garete / irse al traste",          cat:"idiom"},
+  {id:"en64",de:"die Warnsignale erkennen",                  en:"to recognise the red flags",             es:"reconocer las señales de alerta",          cat:"business"},
+  {id:"en65",de:"Rückgänge / Abfälle",                      en:"drop-offs",                              es:"caídas / descensos",                       cat:"business"},
+  {id:"en66",de:"aufmerksam",                                en:"attentive",                              es:"atento / considerado",                     cat:"general"},
+  {id:"en67",de:"so tun als ob / vortäuschen",               en:"to pretend",                             es:"fingir / aparentar",                       cat:"general"},
+  {id:"en68",de:"gesellschaftlich",                          en:"societally",                             es:"a nivel social / socialmente",             cat:"general"},
+  {id:"en69",de:"positive Diskriminierung",                  en:"positive discrimination",                es:"discriminación positiva",                  cat:"business"},
+  {id:"en70",de:"auf etwas zurückkommen",                    en:"circle back",                            es:"retomar el tema / volver a ello",          cat:"business"},
+  // ── Laura's Spanish vocab — EN added ─────────────────────────────────────
+  {id:"es1", de:"rote Beete",                                en:"beetroot",                               es:"remolacha",                                cat:"general"},
+  {id:"es2", de:"ich wache nachts auf / kann nicht schlafen",en:"I can't sleep / I lie awake at night",  es:"me desvelo",                               cat:"general"},
+  {id:"es3", de:"auf gleicher Augenhöhe sein",               en:"to be on a level playing field",         es:"estar en igualdad de condiciones",         cat:"expression"},
+  {id:"es4", de:"sie sind Fußballlegenden",                  en:"they are football legends",              es:"son leyendas del fútbol",                  cat:"expression"},
+  {id:"es5", de:"Scheich",                                   en:"sheikh",                                 es:"jeque",                                    cat:"general"},
+  {id:"es6", de:"die Fassade",                               en:"the facade",                             es:"la fachada",                               cat:"general"},
+  {id:"es7", de:"Albträume",                                 en:"nightmares",                             es:"pesadillas",                               cat:"general"},
+  {id:"es8", de:"ich schlafe wieder ein",                    en:"I fall back asleep",                     es:"me vuelvo a dormir",                       cat:"expression"},
+  {id:"es9", de:"ein Tor schießen",                          en:"to score a goal",                        es:"marcar un gol",                            cat:"expression"},
+  {id:"es10",de:"bis ans Ende meiner Tage",                  en:"until the end of my days",               es:"hasta el fin de mis días",                cat:"expression"},
+  {id:"es11",de:"Schwiegervater / Schwiegermutter",          en:"father-in-law / mother-in-law",          es:"suegro / suegra",                          cat:"general"},
+  {id:"es12",de:"etwas durchziehen / umsetzen",              en:"to carry out / to execute",              es:"llevar a cabo",                            cat:"expression"},
+  {id:"es13",de:"freundlich / angenehm",                     en:"friendly / pleasant",                    es:"amigable / agradable",                     cat:"general"},
+  {id:"es14",de:"ich freue mich",                            en:"I'm glad / I'm pleased",                 es:"me alegro",                                cat:"expression"},
+  {id:"es15",de:"Lust haben auf / sich freuen auf",          en:"to look forward to / to feel like",      es:"tener ganas de",                           cat:"expression"},
+  {id:"es16",de:"das wird mich umhauen",                     en:"I'm going to be blown away",             es:"voy a flipar",                             cat:"expression"},
+  {id:"es17",de:"der Fokus / der Ansatz",                    en:"the focus / the approach",               es:"el enfoque",                               cat:"general"},
+  {id:"es18",de:"finanzielle Hilfen / Förderungen",          en:"financial aid / subsidies",              es:"ayudas financieras",                       cat:"general"},
+  {id:"es19",de:"unerträglich",                              en:"unbearable / insufferable",              es:"insoportable",                             cat:"general"},
+  {id:"es20",de:"es wird noch schlimmer",                    en:"it gets worse",                          es:"se pone peor",                             cat:"expression"},
+  {id:"es21",de:"es ist erschöpfend",                        en:"it's exhausting",                        es:"es agotador",                              cat:"expression"},
+  {id:"es22",de:"Bestseller / Verkaufsschlager",             en:"bestseller",                             es:"superventas",                              cat:"general"},
+  {id:"es23",de:"nur für den Fall / sicherheitshalber",      en:"just in case",                           es:"por si acaso",                             cat:"expression"},
+  {id:"es24",de:"es hat seinen Charme",                      en:"it has its charm",                       es:"tiene su encanto",                         cat:"expression"},
+  {id:"es25",de:"die Routinen brechen",                      en:"to break out of routines",               es:"romper las rutinas",                       cat:"expression"},
+  {id:"es26",de:"ihnen Vertrauen geben",                     en:"to give them confidence",                es:"darles confianza",                         cat:"expression"},
+  {id:"es27",de:"sich ausbreiten",                           en:"to spread",                              es:"propagarse / extenderse",                  cat:"general"},
+  {id:"es28",de:"es ist sehr heiß (Wetter)",                 en:"it's very hot (weather)",                es:"hacer mucho calor",                        cat:"grammar"},
+  {id:"es29",de:"das geht nicht / unmöglich",                en:"it can't be done / no way",              es:"no se puede",                              cat:"expression"},
+  {id:"es30",de:"ich freue mich sehr, dich zu sehen",        en:"I'm really happy to see you",            es:"me alegro mucho de verte",                 cat:"expression"},
+];
+
+const C={bg:"#0B0F17",card:"#141923",border:"#252D3D",en:"#4D9DE0",es:"#E8855A",ok:"#4CAF7D",err:"#E05C70",text:"#E8EDF5",muted:"#7A8499",subtle:"#1A2233"};
+
+async function claude(prompt){
+  const apiKey=localStorage.getItem("lt_api_key")||"";
+  if(!apiKey) return "";
+  try{
+    const r=await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",headers:{"Content-Type":"application/json","x-api-key":apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+      body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:400,messages:[{role:"user",content:prompt}]})
+    });
+    return (await r.json()).content?.[0]?.text??"";
+  }catch{return "";}
+}
+
+function shuffle(a){return[...a].sort(()=>Math.random()-.5);}
+
+function ScoreBar({scores}){
+  const last=scores.slice(-20);
+  const ok=scores.filter(s=>s.correct).length;
+  const pct=scores.length?Math.round(ok/scores.length*100):0;
+  return(
+    <div style={{width:"100%",marginBottom:20}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:7}}>
+        <span style={{fontSize:13,fontWeight:600,color:C.text}}>{scores.length} Karten</span>
+        <div style={{display:"flex",gap:3}}>{last.map((s,i)=>(
+          <div key={i} style={{width:7,height:7,borderRadius:"50%",background:s.correct?C.ok:C.err}}/>
+        ))}</div>
+        <span style={{fontSize:13,fontWeight:600,color:pct>=70?C.ok:pct>=50?C.en:C.err}}>{pct}%</span>
+      </div>
+      <div style={{height:2,background:C.border,borderRadius:4}}>
+        <div style={{height:2,background:`linear-gradient(90deg,${C.en},${C.es})`,borderRadius:4,
+          width:`${Math.min(scores.length/VOCAB.length*100,100)}%`,transition:"width .4s"}}/>
+      </div>
+    </div>
+  );
+}
+
+function StopBtn({onStop}){
+  const[h,setH]=useState(false);
+  return <button onClick={onStop} onMouseEnter={()=>setH(true)} onMouseLeave={()=>setH(false)}
+    style={{background:"none",border:`1px solid ${h?C.err:C.border}`,borderRadius:8,
+      padding:"7px 14px",color:h?C.err:C.muted,fontSize:13,cursor:"pointer",transition:"all .15s"}}>
+    ⏹ Beenden
+  </button>;
+}
+
+function BiFeedback({enOk,esOk,enAns,esAns,enEx,esEx,note,onNext}){
+  return(
+    <div style={{marginTop:14}}>
+      {note&&<div style={{background:"rgba(224,92,112,.08)",border:`1px solid ${C.err}33`,
+        borderRadius:10,padding:"10px 14px",marginBottom:10,fontSize:13,color:C.muted}}>{note}</div>}
+      {[
+        {ok:enOk,ans:enAns,ex:enEx,label:"🇬🇧 English",color:C.en},
+        {ok:esOk,ans:esAns,ex:esEx,label:"🇪🇸 Español",color:C.es},
+      ].map(({ok,ans,ex,label,color})=>(
+        <div key={label} style={{background:ok?"rgba(76,175,125,.08)":"rgba(224,92,112,.08)",
+          border:`1px solid ${ok?C.ok:C.err}`,borderRadius:10,padding:"12px 14px",marginBottom:8}}>
+          <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:4}}>
+            <span>{ok?"✅":"❌"}</span>
+            <span style={{fontSize:11,fontWeight:700,color,textTransform:"uppercase",letterSpacing:1}}>{label}</span>
+          </div>
+          <div style={{fontSize:14,color:C.text,fontWeight:600}}>{ans}</div>
+          {ex&&<div style={{fontSize:12,color:C.muted,marginTop:4,fontStyle:"italic"}}>"{ex}"</div>}
+        </div>
+      ))}
+      <button onClick={onNext} style={{width:"100%",background:C.card,border:`1px solid ${C.border}`,
+        borderRadius:10,padding:"13px",color:C.text,fontSize:15,fontWeight:600,cursor:"pointer",marginTop:4}}>
+        Weiter →
+      </button>
+    </div>
+  );
+}
+
+function FlashCard({item,scores,onResult,onStop}){
+  const[en,setEn]=useState("");
+  const[es,setEs]=useState("");
+  const[loading,setLoading]=useState(false);
+  const[fb,setFb]=useState(null);
+  const enRef=useRef();
+  useEffect(()=>{setEn("");setEs("");setFb(null);setTimeout(()=>enRef.current?.focus(),60);},[item]);
+
+  async function check(){
+    if((!en.trim()&&!es.trim())||loading)return;
+    setLoading(true);
+    const raw=await claude(
+`Bilingual vocab check. German: "${item.de}"
+Correct English: "${item.en}"
+Correct Spanish: "${item.es}"
+Learner English: "${en.trim()||"(keine Antwort)"}"
+Learner Spanish: "${es.trim()||"(keine Antwort)"}"
+
+Be generous: accept synonyms, natural variations, partial phrases.
+Reply ONLY JSON no markdown:
+{"enOk":true,"esOk":true,"enEx":"short English example sentence max 10 words","esEx":"short Spanish example sentence max 10 words","note":"brief German note only if both wrong, else empty"}`
+    );
+    try{
+      const r=JSON.parse(raw.replace(/\`\`\`json|\`\`\`/g,"").trim());
+      setFb(r);
+    }catch{setFb({enOk:false,esOk:false,enEx:"",esEx:"",note:"Auswertung fehlgeschlagen"});}
+    setLoading(false);
+  }
+
+  return(
+    <div style={{maxWidth:460,width:"100%"}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:4}}>
+        <span style={{fontSize:10,textTransform:"uppercase",letterSpacing:2,color:C.muted}}>Language Trainer</span>
+        <StopBtn onStop={onStop}/>
+      </div>
+      <ScoreBar scores={scores}/>
+      <div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:18,padding:"26px 22px"}}>
+        <div style={{fontSize:11,color:C.muted,textTransform:"uppercase",letterSpacing:1,marginBottom:8}}>
+          Wie heißt das? <span style={{color:C.en}}>EN</span> + <span style={{color:C.es}}>ES</span>
+        </div>
+        <div style={{fontSize:22,fontWeight:700,lineHeight:1.4,marginBottom:4}}>{item.de}</div>
+        <div style={{fontSize:11,color:C.muted,textTransform:"capitalize",marginBottom:20}}>{item.cat}</div>
+        {!fb?(
+          <div>
+            <div style={{marginBottom:10}}>
+              <div style={{fontSize:11,color:C.en,fontWeight:700,marginBottom:5,textTransform:"uppercase",letterSpacing:1}}>🇬🇧 English</div>
+              <input ref={enRef} value={en} onChange={e=>setEn(e.target.value)}
+                onKeyDown={e=>e.key==="Enter"&&e.shiftKey&&check()}
+                placeholder="English answer..." disabled={loading}
+                style={{width:"100%",background:C.subtle,border:`1px solid ${C.border}`,borderRadius:10,
+                  padding:"12px 16px",color:C.text,fontSize:15,outline:"none"}}/>
+            </div>
+            <div style={{marginBottom:14}}>
+              <div style={{fontSize:11,color:C.es,fontWeight:700,marginBottom:5,textTransform:"uppercase",letterSpacing:1}}>🇪🇸 Español</div>
+              <input value={es} onChange={e=>setEs(e.target.value)}
+                onKeyDown={e=>e.key==="Enter"&&check()}
+                placeholder="Respuesta en español..." disabled={loading}
+                style={{width:"100%",background:C.subtle,border:`1px solid ${C.border}`,borderRadius:10,
+                  padding:"12px 16px",color:C.text,fontSize:15,outline:"none"}}/>
+            </div>
+            <div style={{fontSize:11,color:C.muted,textAlign:"center",marginBottom:10}}>
+              Enter → prüfen · Shift+Enter im EN-Feld → prüfen
+            </div>
+            <button onClick={check} disabled={loading||(!en.trim()&&!es.trim())}
+              style={{width:"100%",background:`linear-gradient(90deg,${C.en},${C.es})`,border:"none",
+                borderRadius:10,padding:"13px",color:"#fff",fontSize:15,fontWeight:600,cursor:"pointer",
+                opacity:(!en.trim()&&!es.trim()||loading)?.5:1}}>
+              {loading?"Prüfe...":"Beide prüfen ↵"}
+            </button>
+          </div>
+        ):(
+          <BiFeedback enOk={fb.enOk} esOk={fb.esOk}
+            enAns={item.en} esAns={item.es}
+            enEx={fb.enEx} esEx={fb.esEx} note={fb.note}
+            onNext={()=>onResult(fb.enOk&&fb.esOk,{en,es})}/>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function FillCard({item,scores,onResult,onStop}){
+  const[en,setEn]=useState("");
+  const[es,setEs]=useState("");
+  const[loading,setLoading]=useState(false);
+  const[sents,setSents]=useState(null);
+  const[genLoad,setGenLoad]=useState(true);
+  const[fb,setFb]=useState(null);
+  const enRef=useRef();
+
+  useEffect(()=>{
+    setEn("");setEs("");setFb(null);setSents(null);setGenLoad(true);
+    claude(
+`Create two fill-in-the-blank sentences for the German concept: "${item.de}"
+English: use "${item.en}" as the missing word/phrase
+Spanish: use "${item.es}" as the missing word/phrase
+Reply ONLY JSON no markdown:
+{"enB":"text before blank","enA":"after","esB":"texto antes","esA":"después"}
+Natural, max 12 words each, blank = "___" placeholder for the target word.`
+    ).then(raw=>{
+      try{setSents(JSON.parse(raw.replace(/\`\`\`json|\`\`\`/g,"").trim()));}
+      catch{setSents({enB:"Complete: ",enA:".",esB:"Completa: ",esA:"."});}
+      setGenLoad(false);setTimeout(()=>enRef.current?.focus(),60);
+    });
+  },[item]);
+
+  async function check(){
+    if((!en.trim()&&!es.trim())||loading||genLoad)return;
+    setLoading(true);
+    const raw=await claude(
+`Fill-in-blank bilingual check.
+German concept: "${item.de}"
+English target: "${item.en}" — learner wrote: "${en.trim()||"(keine Antwort)"}"
+Spanish target: "${item.es}" — learner wrote: "${es.trim()||"(keine Antwort)"}"
+Accept synonyms and natural variations.
+Reply ONLY JSON: {"enOk":true,"esOk":true,"note":""}`
+    );
+    try{const r=JSON.parse(raw.replace(/\`\`\`json|\`\`\`/g,"").trim());setFb(r);}
+    catch{setFb({enOk:false,esOk:false,note:"Auswertung fehlgeschlagen"});}
+    setLoading(false);
+  }
+
+  const Blank=({val,word,ok,color})=>(
+    <span style={{borderBottom:`2px solid ${color}`,paddingBottom:1,fontWeight:700,
+      color:fb?(ok?C.ok:C.err):color,minWidth:36,display:"inline-block",textAlign:"center"}}>
+      {fb?word:(val||"___")}
+    </span>
+  );
+
+  return(
+    <div style={{maxWidth:460,width:"100%"}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:4}}>
+        <span style={{fontSize:10,textTransform:"uppercase",letterSpacing:2,color:C.muted}}>Language Trainer</span>
+        <StopBtn onStop={onStop}/>
+      </div>
+      <ScoreBar scores={scores}/>
+      <div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:18,padding:"26px 22px"}}>
+        <div style={{fontSize:11,color:C.muted,textTransform:"uppercase",letterSpacing:1,marginBottom:8}}>📝 Lückentext</div>
+        <div style={{fontSize:20,fontWeight:700,marginBottom:18}}>{item.de}</div>
+        {genLoad?(
+          <div style={{color:C.muted,fontSize:14,padding:"12px 0"}}>Sätze werden generiert...</div>
+        ):sents&&(
+          <div>
+            {[
+              {label:"🇬🇧",color:C.en,val:en,onChange:setEn,word:item.en,ok:fb?.enOk,B:sents.enB,A:sents.enA,ph:"English...",isEN:true},
+              {label:"🇪🇸",color:C.es,val:es,onChange:setEs,word:item.es,ok:fb?.esOk,B:sents.esB,A:sents.esA,ph:"Español..."},
+            ].map(({label,color,val,onChange,word,ok,B,A,ph,isEN})=>(
+              <div key={label} style={{marginBottom:14}}>
+                <div style={{fontSize:11,color,fontWeight:700,marginBottom:6,textTransform:"uppercase",letterSpacing:1}}>{label}</div>
+                <div style={{fontSize:16,lineHeight:1.9,marginBottom:6}}>
+                  {B}<Blank val={val} word={word} ok={ok} color={color}/>{A}
+                </div>
+                {!fb&&<input ref={isEN?enRef:null} value={val} onChange={e=>onChange(e.target.value)}
+                  onKeyDown={e=>e.key==="Enter"&&(!isEN||e.shiftKey)&&check()}
+                  placeholder={ph} disabled={loading}
+                  style={{width:"100%",background:C.subtle,border:`1px solid ${C.border}`,borderRadius:10,
+                    padding:"11px 14px",color:C.text,fontSize:14,outline:"none"}}/>}
+              </div>
+            ))}
+          </div>
+        )}
+        {!fb?(
+          <button onClick={check} disabled={loading||genLoad||(!en.trim()&&!es.trim())}
+            style={{width:"100%",background:`linear-gradient(90deg,${C.en},${C.es})`,border:"none",
+              borderRadius:10,padding:"13px",color:"#fff",fontSize:15,fontWeight:600,cursor:"pointer",
+              opacity:(!en.trim()&&!es.trim()||loading||genLoad)?.5:1}}>
+            {loading?"Prüfe...":"Beide prüfen ↵"}
+          </button>
+        ):(
+          <BiFeedback enOk={fb.enOk} esOk={fb.esOk}
+            enAns={item.en} esAns={item.es}
+            enEx={sents?`${sents.enB}${item.en}${sents.enA}`:""}
+            esEx={sents?`${sents.esB}${item.es}${sents.esA}`:""}
+            note={fb.note} onNext={()=>onResult(fb.enOk&&fb.esOk,{en,es})}/>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function BuildCard({item,scores,onResult,onStop}){
+  const[en,setEn]=useState("");
+  const[es,setEs]=useState("");
+  const[loading,setLoading]=useState(false);
+  const[fb,setFb]=useState(null);
+  const enRef=useRef();
+  useEffect(()=>{setEn("");setEs("");setFb(null);setTimeout(()=>enRef.current?.focus(),60);},[item]);
+
+  async function check(){
+    if((!en.trim()&&!es.trim())||loading)return;
+    setLoading(true);
+    const raw=await claude(
+`Bilingual sentence production. German concept: "${item.de}"
+English version to use: "${item.en}"
+Spanish version to use: "${item.es}"
+Learner EN sentence: "${en.trim()||"(keine Antwort)"}"
+Learner ES sentence: "${es.trim()||"(keine Antwort)"}"
+Reply ONLY JSON:
+{"enOk":true,"esOk":true,"enEx":"corrected/better EN sentence if needed else empty","esEx":"corrected ES sentence if needed else empty","note":"brief German feedback max 10 words else empty"}`
+    );
+    try{const r=JSON.parse(raw.replace(/\`\`\`json|\`\`\`/g,"").trim());setFb(r);}
+    catch{setFb({enOk:false,esOk:false,enEx:"",esEx:"",note:"Auswertung fehlgeschlagen"});}
+    setLoading(false);
+  }
+
+  return(
+    <div style={{maxWidth:460,width:"100%"}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:4}}>
+        <span style={{fontSize:10,textTransform:"uppercase",letterSpacing:2,color:C.muted}}>Language Trainer</span>
+        <StopBtn onStop={onStop}/>
+      </div>
+      <ScoreBar scores={scores}/>
+      <div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:18,padding:"26px 22px"}}>
+        <div style={{fontSize:11,color:C.muted,textTransform:"uppercase",letterSpacing:1,marginBottom:8}}>✍️ Satz bauen</div>
+        <div style={{fontSize:22,fontWeight:700,marginBottom:4}}>{item.de}</div>
+        <div style={{fontSize:11,color:C.muted,textTransform:"capitalize",marginBottom:20}}>{item.cat}</div>
+        {!fb?(
+          <div>
+            {[
+              {label:"🇬🇧 English sentence",color:C.en,val:en,onChange:setEn,ph:"Write an English sentence...",ref:enRef},
+              {label:"🇪🇸 Frase en español",color:C.es,val:es,onChange:setEs,ph:"Escribe una frase..."},
+            ].map(({label,color,val,onChange,ph,ref})=>(
+              <div key={label} style={{marginBottom:12}}>
+                <div style={{fontSize:11,color,fontWeight:700,marginBottom:5,textTransform:"uppercase",letterSpacing:1}}>{label}</div>
+                <textarea ref={ref||null} value={val} onChange={e=>onChange(e.target.value)}
+                  rows={2} disabled={loading} placeholder={ph}
+                  style={{width:"100%",background:C.subtle,border:`1px solid ${C.border}`,borderRadius:10,
+                    padding:"12px 14px",color:C.text,fontSize:14,outline:"none"}}/>
+              </div>
+            ))}
+            <button onClick={check} disabled={loading||(!en.trim()&&!es.trim())}
+              style={{width:"100%",background:`linear-gradient(90deg,${C.en},${C.es})`,border:"none",
+                borderRadius:10,padding:"13px",color:"#fff",fontSize:15,fontWeight:600,cursor:"pointer",
+                opacity:(!en.trim()&&!es.trim()||loading)?.5:1,marginTop:4}}>
+              {loading?"Wird bewertet...":"Beide prüfen"}
+            </button>
+          </div>
+        ):(
+          <div>
+            {[{val:en,label:"🇬🇧"},{val:es,label:"🇪🇸"}].map(({val,label})=>val.trim()&&(
+              <div key={label} style={{background:C.subtle,borderRadius:10,padding:"10px 14px",marginBottom:8,fontSize:13}}>
+                <span style={{color:C.muted,marginRight:6}}>{label}</span>
+                <span style={{color:C.text}}>{val}</span>
+              </div>
+            ))}
+            <BiFeedback enOk={fb.enOk} esOk={fb.esOk}
+              enAns={item.en} esAns={item.es}
+              enEx={fb.enEx} esEx={fb.esEx} note={fb.note}
+              onNext={()=>onResult(fb.enOk&&fb.esOk,{en,es})}/>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Results({scores,onRestart}){
+  const n=scores.length,ok=scores.filter(s=>s.correct).length;
+  const pct=n?Math.round(ok/n*100):0;
+  const weak=scores.filter(s=>!s.correct).map(s=>s.item);
+  const low=n<10;
+  const mots=["Du könntest noch mehr schaffen — dein Wortschatz wartet! 💪","Nur noch ein paar Runden, dann setzt sich's. Weiter! 🔥","10 Karten sind das Minimum fürs Langzeitgedächtnis — fast da! 🧠","Kurz aufgehört? Dein Gehirn hat mehr Kapazität! 🚀"];
+  return(
+    <div style={{maxWidth:460,width:"100%"}}>
+      {low&&<div style={{background:"rgba(77,157,224,.1)",border:`1px solid ${C.en}44`,borderRadius:14,
+        padding:"14px 18px",marginBottom:14,fontSize:14,color:C.en,textAlign:"center"}}>
+        {mots[Math.floor(Math.random()*mots.length)]}</div>}
+      <div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:18,padding:"26px 22px",marginBottom:12}}>
+        <div style={{fontSize:10,textTransform:"uppercase",letterSpacing:2,color:C.muted,marginBottom:14}}>Session beendet</div>
+        <div style={{fontSize:52,fontWeight:800,background:`linear-gradient(90deg,${C.en},${C.es})`,
+          WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent",lineHeight:1}}>{pct}%</div>
+        <div style={{fontSize:20,margin:"4px 0"}}>{pct>=80?"🏆":pct>=60?"💪":"📚"}</div>
+        <div style={{color:C.muted,fontSize:14,marginBottom:20}}>{ok} von {n} Karten richtig (EN + ES)</div>
+        {weak.length>0&&(
+          <div>
+            <div style={{fontSize:11,textTransform:"uppercase",letterSpacing:1,color:C.muted,marginBottom:10}}>🔁 Wiederholen</div>
+            <div style={{display:"flex",flexDirection:"column",gap:8,maxHeight:240,overflowY:"auto"}}>
+              {weak.map((item,i)=>(
+                <div key={i} style={{background:C.subtle,borderRadius:10,padding:"10px 14px",fontSize:13}}>
+                  <div style={{color:C.text,fontWeight:600,marginBottom:4}}>{item.de}</div>
+                  <div style={{display:"flex",gap:10,flexWrap:"wrap"}}>
+                    <span style={{color:C.en,fontSize:12}}>🇬🇧 {item.en}</span>
+                    <span style={{color:C.es,fontSize:12}}>🇪🇸 {item.es}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+      <button onClick={onRestart} style={{width:"100%",background:`linear-gradient(90deg,${C.en},${C.es})`,
+        border:"none",borderRadius:12,padding:"15px",color:"#fff",fontSize:16,fontWeight:600,cursor:"pointer"}}>
+        Neue Session starten
+      </button>
+    </div>
+  );
+}
+
+function ModeSelect({onSelect}){
+  const[hov,setHov]=useState(null);
+  const modes=[
+    {id:"flash",icon:"⚡",label:"Flash",desc:"DE → EN + ES — beide übersetzen"},
+    {id:"fill", icon:"📝",label:"Fill", desc:"Lückentext in EN + ES"},
+    {id:"build",icon:"✍️",label:"Build",desc:"Satz bauen in EN + ES"},
+  ];
+  return(
+    <div style={{maxWidth:420,width:"100%"}}>
+      <div style={{textAlign:"center",marginBottom:32}}>
+        <div style={{fontSize:11,letterSpacing:3,color:C.muted,marginBottom:10,textTransform:"uppercase"}}>Language Trainer</div>
+        <h1 style={{fontSize:26,fontWeight:700,color:C.text,marginBottom:8}}>Welcher Modus heute?</h1>
+        <div style={{fontSize:12,color:C.muted}}>
+          100 Karten · <span style={{color:C.en}}>🇬🇧 EN</span> + <span style={{color:C.es}}>🇪🇸 ES</span> · endlos
+        </div>
+      </div>
+      <div style={{display:"flex",flexDirection:"column",gap:10}}>
+        {modes.map(({id,icon,label,desc})=>(
+          <button key={id} onClick={()=>onSelect(id)}
+            onMouseEnter={()=>setHov(id)} onMouseLeave={()=>setHov(null)}
+            style={{background:hov===id?C.subtle:C.card,border:`1px solid ${hov===id?"#4D9DE066":C.border}`,
+              borderRadius:14,padding:"16px 18px",cursor:"pointer",color:C.text,
+              textAlign:"left",display:"flex",alignItems:"center",gap:14,transition:"all .15s"}}>
+            <span style={{fontSize:22}}>{icon}</span>
+            <div>
+              <div style={{fontWeight:600,fontSize:15}}>{label}</div>
+              <div style={{fontSize:12,color:C.muted,marginTop:2}}>{desc}</div>
+            </div>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+
+function ApiSetup({onSave}){
+  const[key,setKey]=React.useState("");
+  return(
+    <div style={{minHeight:"100vh",background:"#0B0F17",display:"flex",alignItems:"center",justifyContent:"center",padding:24}}>
+      <div style={{maxWidth:400,width:"100%"}}>
+        <div style={{fontSize:11,letterSpacing:3,color:"#7A8499",marginBottom:12,textTransform:"uppercase"}}>Language Trainer</div>
+        <h1 style={{fontSize:26,fontWeight:700,color:"#E8EDF5",marginBottom:8}}>API Key einrichten</h1>
+        <p style={{color:"#7A8499",fontSize:14,lineHeight:"1.7",marginBottom:20}}>
+          Du brauchst einen Anthropic API Key.<br/>
+          Kostenlos unter <a href="https://console.anthropic.com" target="_blank" style={{color:"#4D9DE0"}}>console.anthropic.com</a> → API Keys.
+        </p>
+        <input
+          value={key} onChange={e=>setKey(e.target.value)}
+          placeholder="sk-ant-..."
+          type="password"
+          style={{width:"100%",background:"#1A2233",border:"1px solid #252D3D",borderRadius:10,
+            padding:"13px 16px",color:"#E8EDF5",fontSize:15,outline:"none",marginBottom:12,boxSizing:"border-box"}}
+        />
+        <button onClick={()=>key.trim()&&onSave(key.trim())}
+          disabled={!key.trim()}
+          style={{width:"100%",background:"#4D9DE0",border:"none",borderRadius:12,padding:"15px",
+            color:"#fff",fontSize:16,fontWeight:700,cursor:"pointer",opacity:key.trim()?1:0.4}}>
+          Speichern & starten
+        </button>
+        <p style={{color:"#7A8499",fontSize:12,marginTop:12,textAlign:"center"}}>
+          Key wird lokal im Browser gespeichert.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function App(){
+  const[apiKey,setApiKey]=useState(()=>localStorage.getItem("lt_api_key")||"");
+  function saveKey(k){localStorage.setItem("lt_api_key",k);setApiKey(k);}
+  if(!apiKey) return <ApiSetup onSave={saveKey}/>;
+  const[screen,setScreen]=useState("mode");
+  const[mode,setMode]=useState(null);
+  const[queue,setQueue]=useState([]);
+  const[qIdx,setQIdx]=useState(0);
+  const[scores,setScores]=useState([]);
+
+  function start(m){setMode(m);setQueue(shuffle(VOCAB));setQIdx(0);setScores([]);setScreen("session");}
+
+  function onResult(correct,answer){
+    const ns=[...scores,{item:queue[qIdx],correct,answer}];
+    setScores(ns);
+    const next=qIdx+1;
+    if(next>=queue.length){setQueue(shuffle(VOCAB));setQIdx(0);}
+    else setQIdx(next);
+  }
+
+  const item=queue[qIdx];
+  const sp={item,scores,onResult,onStop:()=>setScreen("results")};
+
+  return(
+    <div style={{minHeight:"100vh",background:C.bg,color:C.text,display:"flex",
+      flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"24px 16px"}}>
+      {screen==="mode"&&<ModeSelect onSelect={start}/>}
+      {screen==="session"&&item&&(mode==="flash"?<FlashCard {...sp}/>:mode==="fill"?<FillCard {...sp}/>:<BuildCard {...sp}/>)}
+      {screen==="results"&&<Results scores={scores} onRestart={()=>setScreen("mode")}/>}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>

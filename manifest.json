@@ -1,0 +1,22 @@
+{
+  "name": "Language Trainer",
+  "short_name": "LangTrainer",
+  "description": "DE \u2192 EN + ES Vokabeltrainer",
+  "start_url": "/Language-trainer/",
+  "display": "standalone",
+  "background_color": "#0B0F17",
+  "theme_color": "#0B0F17",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://via.placeholder.com/192x192/0B0F17/4D9DE0?text=LT",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://via.placeholder.com/512x512/0B0F17/4D9DE0?text=LT",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
